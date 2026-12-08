@@ -155,6 +155,8 @@ function run() {
     ' secções=' + d.items.filter(function (x) { return x.t === 'sec'; }).length + ' menu=' + menu.length + ' linhas=' + N);
 }
 
+function colL(n) { var s = ''; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+
 function parse(sh) {
   var nr = sh.getLastRow(), nc = sh.getLastColumn(), rg = sh.getRange(1, 1, nr, nc);
   var disp = rg.getDisplayValues(), form = rg.getFormulas(), rt = rg.getRichTextValues(), vals = rg.getValues();
@@ -198,7 +200,6 @@ function parse(sh) {
     }
   };
   for (var r = start; r < nr; r++) {
-    if (sh.isRowHiddenByUser(r + 1)) continue;
     if (isHead(r)) { setGroups(r); continue; }
     var prods = [];
     (groups || []).forEach(function (g) {
@@ -207,7 +208,7 @@ function parse(sh) {
       var img = '';
       if (g.i != null) img = form[r][g.i] || (vals[r][g.i] && typeof vals[r][g.i] === 'object' ? vals[r][g.i] : '');
       prods.push({ t: 'p', row: r + 1, name: name, link: g.l != null ? rt[r][g.l] : null, img: img,
-        price: g.p != null ? sh.getRange(r + 1, g.p + 1).getA1Notation() : null });
+        price: g.p != null ? colL(g.p + 1) + (r + 1) : null });
     });
     if (prods.length) {
       // secções do índice cujo alvo já chegou
@@ -230,6 +231,8 @@ function parse(sh) {
       if (!logo && /^=IMAGE\(/i.test(form[r][c])) logo = form[r][c];
     }
     if (!title && !logo) continue;
+    if (title && (!/[A-Za-zÀ-ú]/.test(title) || title.length > 60)) { title = ''; if (!logo) continue; }
+    if (sh.isRowHiddenByUser(r + 1)) continue;
     if (lastSec) continue; // evita duas faixas seguidas
     items.push({ t: 'sec', row: r + 1, title: title, logo: title ? '' : logo, keys: [gid + ':' + (r + 1)] });
     lastSec = true;
