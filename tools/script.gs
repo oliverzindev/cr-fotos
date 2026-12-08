@@ -204,20 +204,22 @@ function parse(sh) {
   for (var r = start; r < nr; r++) {
     if (isHead(r)) { setGroups(r); continue; }
     var prods = [];
-    (groups || []).forEach(function (g) {
-      var name = disp[r][g.n].trim(), lk = g.l != null ? linkOf(rt[r][g.l]) : null, lrt = g.l != null ? rt[r][g.l] : null;
-      if (!lk && g.l != null && form[r][g.l]) {
-        var hm = form[r][g.l].match(/^=HYPERLINK\(\s*"([^"]+)"\s*[;,]\s*"([^"]*)"\s*\)$/i);
-        if (hm) { lk = hm[1]; lrt = SpreadsheetApp.newRichTextValue().setText(hm[2] || 'LINK').setLinkUrl(hm[1]).build(); }
-        else { lk = 'F'; lrt = null; }
+    (groups || []).forEach(function (g, gi) {
+      var end = gi + 1 < groups.length ? groups[gi + 1].n : Math.min(nc, g.n + 6);
+      var name = disp[r][g.n].trim(), lk = null, lrt = null, lF = '', pc = null, img = '';
+      for (var k = g.n + 1; k < end; k++) {
+        var f = form[r][k], u = linkOf(rt[r][k]);
+        var hm = f && f.match(/^=HYPERLINK\(\s*"([^"]+)"\s*[;,]\s*"([^"]*)"\s*\)$/i);
+        if (!lk && u && !f) { lk = u; lrt = rt[r][k]; }
+        else if (!lk && hm) { lk = hm[1]; lrt = SpreadsheetApp.newRichTextValue().setText(hm[2] || 'LINK').setLinkUrl(hm[1]).build(); }
+        else if (!lk && f && /^=HYPERLINK/i.test(f)) { lk = 'F'; lF = f; }
+        else if (!img && f && /^=IMAGE\(/i.test(f)) img = f;
+        else if (!img && vals[r][k] && typeof vals[r][k] === 'object') img = vals[r][k];
+        else if (pc == null && (f || /\$|€/.test(disp[r][k])) && disp[r][k]) pc = k;
       }
-      var hasP = g.p != null && (form[r][g.p] || disp[r][g.p]);
-      var hasI = g.i != null && (form[r][g.i] || typeof vals[r][g.i] === 'object');
-      if (!lk && !(name && (hasP || hasI))) return;
-      var img = '';
-      if (g.i != null) img = form[r][g.i] || (vals[r][g.i] && typeof vals[r][g.i] === 'object' ? vals[r][g.i] : '');
-      prods.push({ t: 'p', row: r + 1, name: name, link: lrt, linkF: (lk === 'F' ? form[r][g.l] : ''), img: img,
-        price: g.p != null ? colL(g.p + 1) + (r + 1) : null });
+      if (!lk && !(name && (pc != null || img))) return;
+      prods.push({ t: 'p', row: r + 1, name: name, link: lrt, linkF: lF, img: img,
+        price: pc != null ? colL(pc + 1) + (r + 1) : null });
     });
     if (prods.length) {
       // secções do índice cujo alvo já chegou
