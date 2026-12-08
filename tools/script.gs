@@ -37,6 +37,11 @@ function run() {
   var baseName = 'base · ' + name;
   old.setName(baseName);
   var sh = ss.insertSheet(name, old.getIndex() - 1);
+  try { build_(ss, P, old, sh, d, name, baseName, oldGid, isMain, codeInfo, done); }
+  catch (e) { ss.deleteSheet(sh); old.setName(name); old.showSheet(); throw e; }
+}
+
+function build_(ss, P, old, sh, d, name, baseName, oldGid, isMain, codeInfo, done) {
   var newGid = sh.getSheetId();
   if (isMain) P.setProperty('mainGid', String(newGid));
   var mainGid = P.getProperty('mainGid');
