@@ -6,7 +6,8 @@ function dry() {
     var secs = d.items.filter(function (x) { return x.t === 'sec'; });
     var nl = ps.filter(function (p) { return p.link && p.link.getLinkUrl() || (p.link && p.link.getRuns().some(function(x){return x.getLinkUrl();})); }).length;
     var ci = ps.filter(function (p) { return p.img && typeof p.img === 'object'; }).length;
-    out.push(sh.getName() + ' prod=' + ps.length + ' comLink=' + nl + ' cellImg=' + ci + ' sec=' + secs.length + ' menu=' + d.menu.length +
+    var lf = ps.filter(function (p) { return p.linkF; }); var noL = ps.filter(function (p) { return !p.link && !p.linkF; });
+    out.push(sh.getName() + ' prod=' + ps.length + ' comLink=' + nl + ' cellImg=' + ci + ' linkF=' + lf.length + (lf[0] ? '(' + lf[0].linkF.slice(0, 60) + ')' : '') + ' semLink=' + noL.length + (noL[0] ? '(' + noL[0].name.slice(0, 30) + ')' : '') + ' sec=' + secs.length + ' menu=' + d.menu.length +
       ' | ' + secs.slice(0, 6).map(function (x) { return x.row + ':' + (x.title || 'logo'); }).join(', ') + ' | ex: ' + (ps[0] ? ps[0].name + ' ' + ps[0].price + ' ' + String(ps[0].img).slice(0, 40) : ''));
   });
   Logger.log(out.join('\n'));
@@ -107,6 +108,7 @@ function run() {
   var first = rows.length - d.items.length + 1;
   var col = d.items.map(function (it) { return [it.t === 'p' && it.link ? it.link : plain('')]; });
   if (col.length) sh.getRange(first, 3, col.length, 1).setRichTextValues(col);
+  d.items.forEach(function (it, k) { if (it.t === 'p' && it.linkF) sh.getRange(first + k, 3).setFormula(it.linkF); });
 
   // ---- formato
   var all = sh.getRange(1, 1, N, 4);
@@ -203,11 +205,18 @@ function parse(sh) {
     if (isHead(r)) { setGroups(r); continue; }
     var prods = [];
     (groups || []).forEach(function (g) {
-      var name = disp[r][g.n].trim(), lk = g.l != null ? linkOf(rt[r][g.l]) : null;
-      if (!name && !lk) return;
+      var name = disp[r][g.n].trim(), lk = g.l != null ? linkOf(rt[r][g.l]) : null, lrt = g.l != null ? rt[r][g.l] : null;
+      if (!lk && g.l != null && form[r][g.l]) {
+        var hm = form[r][g.l].match(/^=HYPERLINK\(\s*"([^"]+)"\s*[;,]\s*"([^"]*)"\s*\)$/i);
+        if (hm) { lk = hm[1]; lrt = SpreadsheetApp.newRichTextValue().setText(hm[2] || 'LINK').setLinkUrl(hm[1]).build(); }
+        else { lk = 'F'; lrt = null; }
+      }
+      var hasP = g.p != null && (form[r][g.p] || disp[r][g.p]);
+      var hasI = g.i != null && (form[r][g.i] || typeof vals[r][g.i] === 'object');
+      if (!lk && !(name && (hasP || hasI))) return;
       var img = '';
       if (g.i != null) img = form[r][g.i] || (vals[r][g.i] && typeof vals[r][g.i] === 'object' ? vals[r][g.i] : '');
-      prods.push({ t: 'p', row: r + 1, name: name, link: g.l != null ? rt[r][g.l] : null, img: img,
+      prods.push({ t: 'p', row: r + 1, name: name, link: lrt, linkF: (lk === 'F' ? form[r][g.l] : ''), img: img,
         price: g.p != null ? colL(g.p + 1) + (r + 1) : null });
     });
     if (prods.length) {
