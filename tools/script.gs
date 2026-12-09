@@ -81,10 +81,17 @@ function build_(ss, P, old, sh, d, name, baseName, oldGid, isMain, codeInfo, don
     if (r.t === 'bar' || r.t === 'hint') v[0] = r.text;
     else if (r.t === 'head') v = ['PRODUTO', 'IMAGEM', 'LINK', 'PREÇO'];
     else if (r.t === 'sec') v[0] = r.title || (r.logo || '');
-    else if (r.t === 'p') { v[0] = r.name; v[1] = r.img || ''; v[3] = '=' + q + r.price; }
+    else if (r.t === 'p') { v[0] = /^[=+\-@]/.test(r.name) ? "'" + r.name : r.name; v[1] = (typeof r.img === 'string') ? r.img : ''; v[3] = '=' + q + r.price; }
     vals.push(v);
   });
   sh.getRange(1, 1, N, 4).setValues(vals);
+  rows.forEach(function (r, k) {
+    if (r.t === 'p' && r.img && typeof r.img === 'object') {
+      try { sh.getRange(k + 1, 2).setValue(r.img.toBuilder().build()); } catch (e) {
+        try { var u = r.img.getContentUrl(); if (u) sh.getRange(k + 1, 2).setFormula('=IMAGE("' + u + '")'); } catch (e2) {}
+      }
+    }
+  });
   // banner
   sh.getRange(1, 1, 1, 4).merge();
   sh.getRange(1, 1).setValue(SpreadsheetApp.newCellImage().setSourceUrl(BANNER).setAltTextTitle('Banner Poncidonio Finds').build());
