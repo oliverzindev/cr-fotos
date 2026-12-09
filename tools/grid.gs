@@ -1,7 +1,7 @@
 var ID = '1ZGfmylJ04APhmLA5EVt0O6bdSfR0g5HspSk6LQfSUBU';
-var BASE = 'https://raw.githubusercontent.com/oliverzindev/cr-fotos/main/cards/';
-var FILES = ['01-tenis','02-camisetas','03-shorts','04-moletons','05-calcas','06-casacos','07-techfleece','08-conjuntos',
-  '09-acessorios','10-bolsas','11-perfumes','12-relogios','13-eletronicos','14-futebol','15-feminino','16-maisvendidos'];
+var BASE = 'https://raw.githubusercontent.com/oliverzindev/cr-fotos/main/cards2/';
+var FILES = ['01-maisvendidos','02-tenis','03-camisetas','04-shorts','05-moletons','06-calcas','07-casacos','08-techfleece',
+  '09-conjuntos','10-acessorios','11-bolsas','12-perfumes','13-relogios','14-eletronicos','15-futebol','16-feminino'];
 // Cartões em 2 colunas (cartão | ABRIR | cartão | ABRIR), como a planilha antiga. Só mexe no topo da aba principal.
 function run() {
   var P = PropertiesService.getScriptProperties(), g = +P.getProperty('mainGid');
@@ -14,6 +14,7 @@ function run() {
     rt.forEach(function (x) { if (!u && x.getText().indexOf('ABRIR') === 0) u = x.getLinkUrl(); });
     links.push(u);
   }
+  links = [null].concat(links.slice(0, 15));
   sh.insertColumnAfter(4);
   [250, 140, 110, 140, 140].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
   // topo em A:E
@@ -38,7 +39,7 @@ function run() {
     sh.getRange(r, 1).setValue(img(FILES[L]));
     sh.getRange(r, 2).setRichTextValue(abrir(links[L]));
     sh.getRange(r, 3, 1, 2).merge(); sh.getRange(r, 3).setValue(img(FILES[R]));
-    sh.getRange(r, 5).setRichTextValue(abrir(R === 15 ? null : links[R]));
+    sh.getRange(r, 5).setRichTextValue(abrir(links[R]));
     sh.setRowHeight(r, 102);
   }
   blk.setFontColor('#ffffff');
@@ -48,6 +49,6 @@ function run() {
   // link do cartão MAIS VENDIDOS -> faixa MAIS VENDIDOS
   var v = sh.getRange(12, 1, n - 11, 1).getDisplayValues(), alvo = null;
   for (var k = 0; k < v.length; k++) if (/MAIS VENDIDOS/.test(v[k][0])) { alvo = 12 + k; break; }
-  if (alvo) sh.getRange(11, 5).setRichTextValue(abrir('#gid=' + g + '&range=A' + alvo));
+  if (alvo) sh.getRange(4, 2).setRichTextValue(abrir('#gid=' + g + '&range=A' + alvo));
   Logger.log('grelha ok, maisVendidos=A' + alvo + ' links=' + links.filter(String).length);
 }
